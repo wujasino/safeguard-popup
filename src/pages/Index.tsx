@@ -1,11 +1,113 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from "react";
+import { SecurityStatus } from "@/components/SecurityStatus";
+import { StatCard } from "@/components/StatCard";
+import { ProtectionToggle } from "@/components/ProtectionToggle";
+import { QuickAction } from "@/components/QuickAction";
+import {
+  Globe,
+  Lock,
+  Eye,
+  Cookie,
+  Scan,
+  Settings,
+  AlertTriangle,
+  Shield,
+} from "lucide-react";
+import { toast } from "sonner";
 
 const Index = () => {
+  const [status] = useState<"protected" | "scanning" | "warning">("protected");
+  const [adBlocker, setAdBlocker] = useState(true);
+  const [antiTracking, setAntiTracking] = useState(true);
+  const [cookieProtection, setCookieProtection] = useState(false);
+
+  const handleScan = () => {
+    toast.info("Rozpoczynam głębokie skanowanie...", {
+      description: "To może potrwać kilka sekund",
+    });
+  };
+
+  const handleSettings = () => {
+    toast.info("Otwieranie ustawień...");
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
+    <div className="min-h-screen w-full max-w-md mx-auto p-4 pb-6 space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Shield className="w-6 h-6 text-primary" strokeWidth={2} />
+            <div className="absolute inset-0 blur-lg opacity-50 bg-primary" />
+          </div>
+          <h1 className="text-xl font-bold">Security Guard</h1>
+        </div>
+        <div className="text-xs text-muted-foreground">v2.1.0</div>
+      </div>
+
+      {/* Status */}
+      <SecurityStatus status={status} threatsBlocked={1247} />
+
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-3">
+        <StatCard icon={Globe} label="Strony" value="342" trend="neutral" />
+        <StatCard icon={Lock} label="Bezpieczne" value="98%" trend="up" />
+        <StatCard icon={AlertTriangle} label="Alerty" value="12" trend="down" />
+      </div>
+
+      {/* Protection Features */}
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-muted-foreground px-1 mb-3">
+          FUNKCJE OCHRONY
+        </h3>
+        
+        <ProtectionToggle
+          icon={Eye}
+          label="Blokada reklam"
+          description="Blokuje natarczywe reklamy i pop-upy"
+          enabled={adBlocker}
+          onToggle={() => setAdBlocker(!adBlocker)}
+        />
+        
+        <ProtectionToggle
+          icon={Lock}
+          label="Ochrona przed śledzeniem"
+          description="Zapobiega gromadzeniu danych przez strony"
+          enabled={antiTracking}
+          onToggle={() => setAntiTracking(!antiTracking)}
+        />
+        
+        <ProtectionToggle
+          icon={Cookie}
+          label="Zarządzanie cookies"
+          description="Automatycznie odrzuca niepotrzebne ciasteczka"
+          enabled={cookieProtection}
+          onToggle={() => setCookieProtection(!cookieProtection)}
+        />
+      </div>
+
+      {/* Quick Actions */}
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-muted-foreground px-1 mb-3">
+          SZYBKIE AKCJE
+        </h3>
+        
+        <QuickAction
+          icon={Scan}
+          label="Głębokie skanowanie"
+          onClick={handleScan}
+        />
+        
+        <QuickAction
+          icon={Settings}
+          label="Ustawienia zaawansowane"
+          onClick={handleSettings}
+        />
+      </div>
+
+      {/* Footer */}
+      <div className="text-center text-xs text-muted-foreground pt-2">
+        <p>Ostatnia aktualizacja: 2 minuty temu</p>
       </div>
     </div>
   );
