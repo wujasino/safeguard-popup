@@ -3,6 +3,8 @@ import { SecurityStatus } from "@/components/SecurityStatus";
 import { StatCard } from "@/components/StatCard";
 import { ProtectionToggle } from "@/components/ProtectionToggle";
 import { QuickAction } from "@/components/QuickAction";
+import { ThreatScanner } from "@/components/ThreatScanner";
+import { SecurityHistory } from "@/components/SecurityHistory";
 import {
   Globe,
   Lock,
@@ -12,14 +14,18 @@ import {
   Settings,
   AlertTriangle,
   Shield,
+  History,
 } from "lucide-react";
 import { toast } from "sonner";
+import { SecurityAlert, ThreatAnalysis } from "@/types/security";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const Index = () => {
   const [status] = useState<"protected" | "scanning" | "warning">("protected");
   const [adBlocker, setAdBlocker] = useState(true);
   const [antiTracking, setAntiTracking] = useState(true);
   const [cookieProtection, setCookieProtection] = useState(false);
+  const [securityAlerts, setSecurityAlerts] = useState<SecurityAlert[]>([]);
 
   const handleScan = () => {
     toast.info("Rozpoczynam głębokie skanowanie...", {
@@ -29,6 +35,19 @@ const Index = () => {
 
   const handleSettings = () => {
     toast.info("Otwieranie ustawień...");
+  };
+
+  const handleScanComplete = (analysis: ThreatAnalysis) => {
+    const newAlert: SecurityAlert = {
+      id: Date.now().toString(),
+      url: analysis.url,
+      domain: analysis.domain,
+      threatLevel: analysis.threatLevel,
+      threats: analysis.threats,
+      timestamp: new Date(),
+      blocked: analysis.threatLevel === "dangerous",
+    };
+    setSecurityAlerts((prev) => [newAlert, ...prev]);
   };
 
   return (
@@ -84,6 +103,34 @@ const Index = () => {
           enabled={cookieProtection}
           onToggle={() => setCookieProtection(!cookieProtection)}
         />
+      </div>
+
+      {/* Threat Detection */}
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-muted-foreground px-1 mb-3">
+          WYKRYWANIE ZAGROŻEŃ
+        </h3>
+        
+        <Tabs defaultValue="scanner" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="scanner">
+              <Scan className="w-4 h-4 mr-2" />
+              Skanuj URL
+            </TabsTrigger>
+            <TabsTrigger value="history">
+              <History className="w-4 h-4 mr-2" />
+              Historia
+            </TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="scanner" className="space-y-4 mt-4">
+            <ThreatScanner onScanComplete={handleScanComplete} />
+          </TabsContent>
+          
+          <TabsContent value="history" className="mt-4">
+            <SecurityHistory alerts={securityAlerts} />
+          </TabsContent>
+        </Tabs>
       </div>
 
       {/* Quick Actions */}
