@@ -1,5 +1,17 @@
 export type ThreatLevel = "safe" | "suspicious" | "dangerous";
 
+export interface SSLCertificate {
+  valid: boolean;
+  issuer: string;
+  validFrom: Date;
+  validTo: Date;
+  protocol: string;
+  cipher: string;
+  keyStrength: number;
+  hasHTTPS: boolean;
+  daysUntilExpiry: number;
+}
+
 export interface SecurityAlert {
   id: string;
   url: string;
@@ -8,6 +20,7 @@ export interface SecurityAlert {
   threats: string[];
   timestamp: Date;
   blocked: boolean;
+  sslCertificate?: SSLCertificate;
 }
 
 export interface ThreatAnalysis {
@@ -17,4 +30,5 @@ export interface ThreatAnalysis {
   score: number;
   threats: string[];
   recommendations: string[];
+  sslCertificate?: SSLCertificate;
 }

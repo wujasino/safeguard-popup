@@ -3,8 +3,9 @@ import { Search, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { ThreatAnalysis, ThreatLevel } from "@/types/security";
+import { ThreatAnalysis, ThreatLevel, SSLCertificate } from "@/types/security";
 import { toast } from "sonner";
+import { SSLCertificateDetails } from "./SSLCertificateDetails";
 
 interface ThreatScannerProps {
   onScanComplete: (analysis: ThreatAnalysis) => void;
@@ -15,32 +16,85 @@ export const ThreatScanner = ({ onScanComplete }: ThreatScannerProps) => {
   const [scanning, setScanning] = useState(false);
   const [result, setResult] = useState<ThreatAnalysis | null>(null);
 
+  const generateSSLCertificate = (url: string, threatLevel: ThreatLevel): SSLCertificate => {
+    const hasHTTPS = url.startsWith("https://");
+    
+    if (!hasHTTPS || threatLevel === "dangerous") {
+      return {
+        valid: false,
+        issuer: "N/A",
+        validFrom: new Date(),
+        validTo: new Date(),
+        protocol: "N/A",
+        cipher: "N/A",
+        keyStrength: 0,
+        hasHTTPS: false,
+        daysUntilExpiry: 0,
+      };
+    }
+
+    const issuers = ["Let's Encrypt", "DigiCert Inc", "Google Trust Services", "Amazon", "Cloudflare"];
+    const protocols = ["TLS 1.3", "TLS 1.2"];
+    const ciphers = ["AES-256-GCM", "AES-128-GCM", "ChaCha20-Poly1305"];
+    
+    const validFrom = new Date();
+    validFrom.setMonth(validFrom.getMonth() - Math.floor(Math.random() * 6));
+    
+    const validTo = new Date();
+    const daysUntilExpiry = threatLevel === "suspicious" 
+      ? Math.floor(Math.random() * 20) + 5 
+      : Math.floor(Math.random() * 300) + 60;
+    validTo.setDate(validTo.getDate() + daysUntilExpiry);
+
+    return {
+      valid: true,
+      issuer: issuers[Math.floor(Math.random() * issuers.length)],
+      validFrom,
+      validTo,
+      protocol: protocols[Math.floor(Math.random() * protocols.length)],
+      cipher: ciphers[Math.floor(Math.random() * ciphers.length)],
+      keyStrength: Math.random() > 0.5 ? 256 : 128,
+      hasHTTPS: true,
+      daysUntilExpiry,
+    };
+  };
+
   const analyzeThreat = (url: string): ThreatAnalysis => {
     const domain = new URL(url).hostname;
     const suspiciousKeywords = ["phishing", "malware", "scam", "fake"];
     const hasSuspicious = suspiciousKeywords.some(k => url.toLowerCase().includes(k));
+    const hasHTTPS = url.startsWith("https://");
     
     let threatLevel: ThreatLevel = "safe";
     let score = 95;
     let threats: string[] = [];
     let recommendations: string[] = [];
 
+    if (!hasHTTPS) {
+      threatLevel = "suspicious";
+      score = Math.floor(Math.random() * 20) + 40;
+      threats.push("Brak szyfrowania HTTPS");
+      recommendations.push("Nie wprowadzaj żadnych danych osobowych");
+    }
+
     if (hasSuspicious || Math.random() > 0.7) {
       threatLevel = Math.random() > 0.5 ? "suspicious" : "dangerous";
       score = threatLevel === "dangerous" ? Math.floor(Math.random() * 30) + 10 : Math.floor(Math.random() * 40) + 40;
       
       if (threatLevel === "dangerous") {
-        threats = ["Podejrzana domena", "Brak certyfikatu SSL", "Znana strona phishingowa"];
-        recommendations = ["Natychmiast opuść tę stronę", "Nie podawaj żadnych danych osobowych", "Zgłoś to zagrożenie"];
+        threats.push("Podejrzana domena", "Znana strona phishingowa", "Wykryto złośliwe oprogramowanie");
+        recommendations.push("Natychmiast opuść tę stronę", "Nie podawaj żadnych danych osobowych", "Zgłoś to zagrożenie");
       } else {
-        threats = ["Nieznana reputacja domeny", "Brak HTTPS"];
-        recommendations = ["Zachowaj ostrożność", "Nie loguj się na tej stronie", "Sprawdź certyfikat"];
+        threats.push("Nieznana reputacja domeny", "Podejrzany wzorzec URL");
+        recommendations.push("Zachowaj ostrożność", "Nie loguj się na tej stronie", "Zweryfikuj adres URL");
       }
-    } else {
-      recommendations = ["Strona wydaje się bezpieczna", "Zawsze sprawdzaj URL przed logowaniem"];
+    } else if (hasHTTPS) {
+      recommendations.push("Strona używa szyfrowania HTTPS", "Certyfikat SSL jest ważny", "Zawsze sprawdzaj URL przed logowaniem");
     }
 
-    return { url, domain, threatLevel, score, threats, recommendations };
+    const sslCertificate = generateSSLCertificate(url, threatLevel);
+
+    return { url, domain, threatLevel, score, threats, recommendations, sslCertificate };
   };
 
   const handleScan = async () => {
@@ -148,6 +202,15 @@ export const ThreatScanner = ({ onScanComplete }: ThreatScannerProps) => {
               <div className="text-xs text-muted-foreground">Wynik</div>
             </div>
           </div>
+
+          {result.sslCertificate && (
+            <div className="space-y-2">
+              <div className="text-sm font-semibold text-muted-foreground">
+                CERTYFIKAT SSL
+              </div>
+              <SSLCertificateDetails certificate={result.sslCertificate} />
+            </div>
+          )}
 
           {result.threats.length > 0 && (
             <div className="space-y-2">
